@@ -9,6 +9,9 @@ from dotenv import load_dotenv
 # Lade Umgebungsvariablen
 load_dotenv()
 
+# Modul-Logger
+logger = logging.getLogger(__name__)
+
 #Verbindung zur SQL Datenbank wird hergestellt
 def make_connection():
     SERVER = os.getenv('SQL_SERVER')
@@ -105,8 +108,7 @@ def records2dict(records):
 
 def getWetter():
 
-    # Konfiguriere das Logging
-    logging.basicConfig(filename='logfile.log', level=logging.ERROR, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
+    # Logging wird zentral in main konfiguriert; hier keine basicConfig mehr.
 
     conn = None
     cursor = None
@@ -118,28 +120,27 @@ def getWetter():
         cursor = conn.cursor()
     
     except Exception as e:
-            logging.error(f"Fehler bei der SQL Verbindung: {e}")  
-            mail.SendError(f"Fehler bei der SQL Verbindung: {e}")
-            
-            # Früher Return mit noData wenn Verbindung fehlschlägt
-            utc_datetime = datetime.now(timezone.utc)
-            utc_iso_str = datetime.strftime(utc_datetime, "Letztes Update am %d-%m-%Y um %H:%M:%S UTC")
-            
-            return {
-                "min_Windrichtung": "noData",
-                "max_Windrichtung": "noData", 
-                "avg_Windrichtung": "noData",
-                "min_Windspeed": "noData",
-                "max_Windspeed": "noData",
-                "avg_Windspeed": "noData",
-                "min_Speed_KMH": "noData",
-                "max_Speed_KMH": "noData",
-                "avg_Speed_KMH": "noData",        
-                "Temp": "noData",
-                "QFE": "noData",
-                "QNH": "noData",
-                "time": utc_iso_str
-            }
+        logger.exception("Fehler bei der SQL Verbindung")
+        mail.SendError(f"Fehler bei der SQL Verbindung: {e}")
+        utc_datetime = datetime.now(timezone.utc)
+        utc_iso_str = datetime.strftime(utc_datetime, "Letztes Update am %d-%m-%Y um %H:%M:%S UTC")
+        
+        # Früher Return mit noData wenn Verbindung fehlschlägt
+        return {
+            "min_Windrichtung": "noData",
+            "max_Windrichtung": "noData", 
+            "avg_Windrichtung": "noData",
+            "min_Windspeed": "noData",
+            "max_Windspeed": "noData",
+            "avg_Windspeed": "noData",
+            "min_Speed_KMH": "noData",
+            "max_Speed_KMH": "noData",
+            "avg_Speed_KMH": "noData",        
+            "Temp": "noData",
+            "QFE": "noData",
+            "QNH": "noData",
+            "time": utc_iso_str
+        }
 
     #Im Try Block wird versucht die Daten aus der Datenbank zu lesen.
     try:
@@ -153,10 +154,8 @@ def getWetter():
             conn.close()
     
     except Exception as e:
-        logging.error(f"Fehler beim Ausführen der SQL-Abfrage: {e}")
+        logger.exception("Fehler beim Ausführen der SQL-Abfrage")
         mail.SendError(f"Fehler beim Ausführen der SQL-Abfrage: {e}") 
-        
-        # Aktuelle Zeit einfügen in UTC
         utc_datetime = datetime.now(timezone.utc)
         utc_iso_str = datetime.strftime(utc_datetime, "Letztes Update am %d-%m-%Y um %H:%M:%S UTC")
         

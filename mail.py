@@ -1,11 +1,15 @@
-import smtplib, ssl
+import smtplib
 from email.message import EmailMessage
 import logging
 import os
 from dotenv import load_dotenv
 
+
 # Lade Umgebungsvariablen
 load_dotenv()
+
+# Modul-Logger
+logger = logging.getLogger(__name__)
 
 
 def SendError(message):
@@ -22,18 +26,15 @@ def SendError(message):
     msg['From'] = sender_email
     msg['To'] = receiver_email
 
-    # Konfiguriere das Logging
-    logging.basicConfig(filename='logfile.log', level=logging.ERROR, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
-    
     try:
         # Send the message via our own SMTP server.
         server = smtplib.SMTP_SSL(smtp_server, port)
         server.login(sender_email, password)
         server.send_message(msg)
         server.quit()
-        print("gesendet in Sendmail: ")
+        logger.info("Fehlermail erfolgreich gesendet")
     except Exception as e:
-        logging.error(f"Fehler bei Sendmail: {e}")
+        logger.exception("Fehler bei Sendmail")
 
 
 if __name__ == '__main__':

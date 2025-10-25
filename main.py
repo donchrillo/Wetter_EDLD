@@ -5,13 +5,16 @@ import logging
 import sftp_upload as ftp
 import mail as mail
 
+from logging_config import setup_logging
+
+# Logging konfigurieren (am Anfang der Datei, vor anderen Importen die logging nutzen)
+logger = setup_logging(log_level=logging.INFO, max_bytes=10*1024*1024, backup_count=3)
 
 
 def make_json():
-    # Konfiguriere das Logging
-    logging.basicConfig(filename='logfile.log', level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
-    logging.info("Programm ordentlich gestartet!")
     
+    logger.info("Programm ordentlich gestartet!")
+
     while True:
         try:
             data = wetter.getWetter()
@@ -25,7 +28,7 @@ def make_json():
             time.sleep(120)
             #no return | Just safe the file for FTP Upload
         except Exception as e:
-            logging.error(f"Fehler beim Ausführen von Main: {e}")   
+            logger.exception("Fehler beim Ausführen von Main")
             mail.SendError(f"Fehler beim Ausführen von Main: {e}")              
             #Pause von 10min
             time.sleep(600)

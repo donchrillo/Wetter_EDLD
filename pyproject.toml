@@ -15,6 +15,9 @@ dependencies = [
     "python-dotenv>=1.1.1",
 ]
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = [""]
 include = ["wetter_edld*"]

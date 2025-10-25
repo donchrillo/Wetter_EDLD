@@ -7,10 +7,11 @@ from dotenv import load_dotenv
 # Lade Umgebungsvariablen
 load_dotenv()
 
-def put_json():
-    # Konfiguriere das Logging
-    logging.basicConfig(filename='logfile.log', level=logging.ERROR, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
+# Modul-Logger
+logger = logging.getLogger(__name__)
 
+def put_json():
+    # Keine eigene Logging-Konfiguration; wird in main gesetzt.
     try:
         # create ssh client 
         ssh_client = paramiko.SSHClient()
@@ -32,7 +33,7 @@ def put_json():
         ftp.close()
         ssh_client.close()
     except Exception as e:
-        logging.error(f"Fehler beim FTP Upload: {e}")   
+        logger.exception("Fehler beim FTP Upload")
         mail.SendError(f"Fehler beim FTP Upload: {e}")  
 
 if __name__ == '__main__':
