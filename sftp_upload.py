@@ -10,6 +10,9 @@ load_dotenv()
 # Modul-Logger
 logger = logging.getLogger(__name__)
 
+# Paramiko-Logging auf WARNING setzen (unterdrückt INFO-Meldungen)
+logging.getLogger("paramiko").setLevel(logging.ERROR)
+
 def put_json():
     # Keine eigene Logging-Konfiguration; wird in main gesetzt.
     try:
