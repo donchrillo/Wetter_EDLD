@@ -3,19 +3,23 @@ import math
 import logging
 from datetime import datetime, timezone
 import mail as mail
+import os
+from dotenv import load_dotenv
 
-
+# Lade Umgebungsvariablen
+load_dotenv()
 
 #Verbindung zur SQL Datenbank wird hergestellt
 def make_connection():
-    SERVER = '<IP-Adresse-hier>'
-    PORT = '<Port>'
-    DATABASE = '<DB NAME>'
-    USERNAME = 'USER'
-    PASSWORD = 'PASS'
+    SERVER = os.getenv('SQL_SERVER')
+    PORT = os.getenv('SQL_PORT')
+    DATABASE = os.getenv('SQL_DATABASE')
+    USERNAME = os.getenv('SQL_USERNAME')
+    PASSWORD = os.getenv('SQL_PASSWORD')
 
-    #connectioon Sting für Raspi
-    connectionString = f'DRIVER={{FreeTDS}};SERVER={SERVER};PORT={PORT};DATABASE={DATABASE};UID={USERNAME};PWD={PASSWORD};TDS_Version=4.2'    
+    # FreeTDS Connection String für Raspberry Pi
+    connectionString = f'DRIVER={{FreeTDS}};SERVER={SERVER};PORT={PORT};DATABASE={DATABASE};UID={USERNAME};PWD={PASSWORD};TDS_Version=7.0;'
+
 
     #return wird in der aufrufenden Funktion als "Conn" gespeichert
     return pyodbc.connect(connectionString)
@@ -104,6 +108,9 @@ def getWetter():
     # Konfiguriere das Logging
     logging.basicConfig(filename='logfile.log', level=logging.ERROR, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
 
+    conn = None
+    cursor = None
+    
     try:
         #Verbindung zur SQL Datenbank wird geöffnet
         conn = make_connection()
@@ -112,26 +119,46 @@ def getWetter():
     
     except Exception as e:
             logging.error(f"Fehler bei der SQL Verbindung: {e}")  
-            mail.SendError(f"Fehler bei der SQL Verbindung: {e}")  
+            mail.SendError(f"Fehler bei der SQL Verbindung: {e}")
+            
+            # Früher Return mit noData wenn Verbindung fehlschlägt
+            utc_datetime = datetime.now(timezone.utc)
+            utc_iso_str = datetime.strftime(utc_datetime, "Letztes Update am %d-%m-%Y um %H:%M:%S UTC")
+            
+            return {
+                "min_Windrichtung": "noData",
+                "max_Windrichtung": "noData", 
+                "avg_Windrichtung": "noData",
+                "min_Windspeed": "noData",
+                "max_Windspeed": "noData",
+                "avg_Windspeed": "noData",
+                "min_Speed_KMH": "noData",
+                "max_Speed_KMH": "noData",
+                "avg_Speed_KMH": "noData",        
+                "Temp": "noData",
+                "QFE": "noData",
+                "QNH": "noData",
+                "time": utc_iso_str
+            }
 
-    #Im  Try Block wird versucht die Daten aus der Datenvank zu lesen.
+    #Im Try Block wird versucht die Daten aus der Datenbank zu lesen.
     try:
         #Daten aus Datenbank mit SQL Statement holen.
         records = get_data(cursor)
         
         #Daten verarbeiten
-        data =records2dict(records)
+        data = records2dict(records)
         #Verbindung zur Datenbank schliessen
-        conn.close()
+        if conn:
+            conn.close()
     
     except Exception as e:
         logging.error(f"Fehler beim Ausführen der SQL-Abfrage: {e}")
         mail.SendError(f"Fehler beim Ausführen der SQL-Abfrage: {e}") 
         
-        # Aktuelle Zeit einfügen in UTX
+        # Aktuelle Zeit einfügen in UTC
         utc_datetime = datetime.now(timezone.utc)
         utc_iso_str = datetime.strftime(utc_datetime, "Letztes Update am %d-%m-%Y um %H:%M:%S UTC")
-        time = utc_iso_str
         
         #Überschriften und Rows in ein Dictionary
         data = {
@@ -147,10 +174,14 @@ def getWetter():
             "Temp": "noData",
             "QFE": "noData",
             "QNH": "noData",
-            "time": time
+            "time": utc_iso_str
         }
+        
+        # Verbindung schließen falls noch offen
+        if conn:
+            conn.close()
 
-    return data     
+    return data
     
 
 if __name__ == '__main__':

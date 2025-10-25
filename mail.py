@@ -1,21 +1,24 @@
 import smtplib, ssl
 from email.message import EmailMessage
 import logging
+import os
+from dotenv import load_dotenv
+
+# Lade Umgebungsvariablen
+load_dotenv()
 
 
 def SendError(message):
-    port = 465  # For starttls
-    smtp_server = "<SERVER_ADRESS>"
-    sender_email = "<sender_mailadress>"
-    receiver_email = "<receiver_mailadress>"
-    password = "<PASSWORT>"
-    message = message
-
+    port = int(os.getenv('SMTP_PORT', 465))
+    smtp_server = os.getenv('SMTP_SERVER')
+    sender_email = os.getenv('SENDER_EMAIL')
+    receiver_email = os.getenv('RECEIVER_EMAIL')
+    password = os.getenv('EMAIL_PASSWORD')
 
     msg = EmailMessage()
     msg.set_content(message)
 
-    msg['Subject'] = 'Fehler in EDLE'
+    msg['Subject'] = 'Fehler in EDLD Wetterdatenverarbeitung'
     msg['From'] = sender_email
     msg['To'] = receiver_email
 
@@ -28,6 +31,7 @@ def SendError(message):
         server.login(sender_email, password)
         server.send_message(msg)
         server.quit()
+        print("gesendet in Sendmail: ")
     except Exception as e:
         logging.error(f"Fehler bei Sendmail: {e}")
 

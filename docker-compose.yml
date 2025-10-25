@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  wetter-edld:
+    image: ghcr.io/donchrillo/wetter-edld:latest
+    environment:
+      - SQL_SERVER=${SQL_SERVER}
+      - SQL_PORT=${SQL_PORT}
+      - SQL_DATABASE=${SQL_DATABASE}
+      - SQL_USERNAME=${SQL_USERNAME}
+      - SQL_PASSWORD=${SQL_PASSWORD}
+      - SFTP_HOST=${SFTP_HOST}
+      - SFTP_USERNAME=${SFTP_USERNAME}
+      - SFTP_PASSWORD=${SFTP_PASSWORD}
+      - SFTP_PORT=${SFTP_PORT}
+      - SMTP_SERVER=${SMTP_SERVER}
+      - SMTP_PORT=${SMTP_PORT}
+      - SENDER_EMAIL=${SENDER_EMAIL}
+      - RECEIVER_EMAIL=${RECEIVER_EMAIL}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+    restart: unless-stopped

@@ -11,6 +11,7 @@ def make_json():
     # Konfiguriere das Logging
     logging.basicConfig(filename='logfile.log', level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
     logging.info("Programm ordentlich gestartet!")
+    
     while True:
         try:
             data = wetter.getWetter()
@@ -20,9 +21,9 @@ def make_json():
 
             # FTP-Upload
             ftp.put_json()
-            #PAuse von 2 minuten
+            #Pause von 2 minuten
             time.sleep(120)
-            #no return |  Just safe the file for FTP Upload
+            #no return | Just safe the file for FTP Upload
         except Exception as e:
             logging.error(f"Fehler beim Ausführen von Main: {e}")   
             mail.SendError(f"Fehler beim Ausführen von Main: {e}")              
@@ -32,4 +33,3 @@ def make_json():
 
 if __name__ == "__main__":
     make_json()
- 

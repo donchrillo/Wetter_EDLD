@@ -1,40 +1,50 @@
-FROM python:3.11-slim
+FROM python:3.12.9-slim
 
 # Keeps Python from generating .pyc files in the container
 ENV PYTHONDONTWRITEBYTECODE=1
 # Turns off buffering for easier container logging
 ENV PYTHONUNBUFFERED=1
 
+# Install system dependencies for FreeTDS on ARM/Raspberry Pi
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        curl \
+        unixodbc \
+        unixodbc-dev \
+        freetds-dev \
+        freetds-bin \
+        tdsodbc \
+        build-essential \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configure FreeTDS ODBC for ARM architecture
+RUN echo "[FreeTDS]" >> /etc/odbcinst.ini \
+    && echo "Description = FreeTDS Driver" >> /etc/odbcinst.ini \
+    && echo "Driver = /usr/lib/aarch64-linux-gnu/odbc/libtdsodbc.so" >> /etc/odbcinst.ini \
+    && echo "Setup = /usr/lib/aarch64-linux-gnu/odbc/libtdsS.so" >> /etc/odbcinst.ini \
+    && echo "FileUsage = 1" >> /etc/odbcinst.ini
+
 # Install pip requirements
 COPY requirements.txt .
-RUN python -m pip install -r requirements.txt
+RUN python -m pip install --no-cache-dir -r requirements.txt
 
 WORKDIR /app
 
-ADD main.py .
-ADD SQL_Wetter_raw.py .
-ADD sftp_upload.py . 
-ADD mail.py .   
-ADD daten.json .
-ADD logfile.log .
+# Create non-root user
+RUN groupadd -r appuser && useradd -r -g appuser appuser
 
+# Copy application files and set ownership
+COPY --chown=appuser:appuser main.py .
+COPY --chown=appuser:appuser SQL_Wetter_raw.py .
+COPY --chown=appuser:appuser sftp_upload.py . 
+COPY --chown=appuser:appuser mail.py .
 
+# Create empty files with correct ownership
+RUN touch daten.json logfile.log && chown appuser:appuser daten.json logfile.log
 
-# install FreeTDS and dependencies
-RUN apt-get update \
-    && apt-get install unixodbc -y \
-    && apt-get install unixodbc-dev -y \
-    && apt-get install freetds-dev -y \
-    && apt-get install freetds-bin -y \
-    && apt-get install tdsodbc -y \
-    && apt-get install --reinstall build-essential -y
-
-# populate "ocbcinst.ini" as this is where ODBC driver config sits
-RUN echo "[FreeTDS]\n\
-    Description = FreeTDS Driver\n\
-    Driver = /usr/lib/x86_64-linux-gnu/odbc/libtdsodbc.so\n\
-    Setup = /usr/lib/x86_64-linux-gnu/odbc/libtdsS.so" >> /etc/odbcinst.ini
-
+# Switch to non-root user
+USER appuser
 
 # Entrypoint
 ENTRYPOINT ["python", "./main.py"]
