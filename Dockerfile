@@ -45,9 +45,11 @@ COPY --chown=appuser:appuser main.py .
 COPY --chown=appuser:appuser SQL_Wetter_raw.py .
 COPY --chown=appuser:appuser sftp_upload.py . 
 COPY --chown=appuser:appuser mail.py .
-
+COPY --chown=appuser:appuser logging_config.py .
+# Logs-Verzeichnis sicherstellen
+RUN mkdir -p /app/logs && chown appuser:appuser /app/logs
 # Create empty files with correct ownership
-RUN touch daten.json logfile.log && chown appuser:appuser daten.json logfile.log
+RUN touch daten.json logs/logfile.log && chown appuser:appuser daten.json logs/logfile.log
 
 # Switch to non-root user
 USER appuser

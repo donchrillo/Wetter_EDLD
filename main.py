@@ -4,7 +4,6 @@ import json
 import logging
 import sftp_upload as ftp
 import mail as mail
-
 from logging_config import setup_logging
 
 # Logging konfigurieren (am Anfang der Datei, vor anderen Importen die logging nutzen)

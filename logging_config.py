@@ -1,5 +1,6 @@
 import logging
 import sys
+import os
 from logging.handlers import RotatingFileHandler
 
 def setup_logging(log_level=logging.INFO, max_bytes=10*1024*1024, backup_count=3):
@@ -35,10 +36,14 @@ def setup_logging(log_level=logging.INFO, max_bytes=10*1024*1024, backup_count=3
     logger.addHandler(console_handler)
     
     # Optional: Rotating File Handler als Backup
-    # Dies ist optional, falls du trotzdem eine lokale Datei haben möchtest
     try:
+        # Sicherstellen, dass das Unterverzeichnis für Logs existiert
+        logs_dir = os.getenv('LOG_DIR', 'logs')
+        os.makedirs(logs_dir, exist_ok=True)
+        log_path = os.path.join(logs_dir, 'logfile.log')
+
         file_handler = RotatingFileHandler(
-            'logfile.log',
+            log_path,
             maxBytes=max_bytes,
             backupCount=backup_count
         )

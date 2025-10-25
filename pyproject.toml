@@ -17,7 +17,10 @@ dependencies = [
 
 [tool.setuptools]
 include-package-data = true
-
-[tool.setuptools.packages.find]
-where = [""]
-include = ["wetter_edld*"]
+py-modules = [
+    "main",
+    "SQL_Wetter_raw",
+    "sftp_upload",
+    "mail",
+    "logging_config",
+]
