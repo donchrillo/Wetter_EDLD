@@ -1,0 +1,68 @@
+name: Container bauen und nach GHCR pushen
+
+on:
+  push:
+    branches: [main]
+    # Aenderungen an Dokumentation loesen keinen Build aus.
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:        # erlaubt den manuellen Start ueber die Actions-Oberflaeche
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/wetter-edld
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@v4
+
+      # Das Dockerfile setzt fest verdrahtete aarch64-Pfade fuer den
+      # FreeTDS-ODBC-Treiber voraus. Deshalb wird ausschliesslich fuer
+      # linux/arm64 gebaut -- passend zum 64-Bit-Raspberry-Pi-OS.
+      - name: QEMU einrichten (Cross-Build fuer ARM)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Buildx einrichten
+        uses: docker/setup-buildx-action@v3
+
+      - name: An GHCR anmelden
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags und Labels bestimmen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Bauen und pushen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Ergebnis anzeigen
+        run: |
+          echo "### Image gebaut" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "In Portainer: Container -> wetter_edld -> Recreate, dabei **Re-pull image** aktivieren." >> $GITHUB_STEP_SUMMARY
